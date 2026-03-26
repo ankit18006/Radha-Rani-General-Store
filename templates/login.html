@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block auth_content %}
+<div class="auth-page">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="auth-logo"><i class="fas fa-store"></i></div>
+      <h1 class="auth-title">Radha Rani<br>General Store</h1>
+      <p class="auth-tagline">Your trusted store for groceries, daily essentials & crop supplies — now online with doorstep delivery.</p>
+      <div class="auth-features">
+        <div class="auth-feat"><i class="fas fa-truck"></i> Fast Home Delivery</div>
+        <div class="auth-feat"><i class="fas fa-seedling"></i> Crop & Agri Supplies</div>
+        <div class="auth-feat"><i class="fas fa-shopping-basket"></i> Fresh Groceries</div>
+        <div class="auth-feat"><i class="fas fa-lock"></i> Secure Payments</div>
+      </div>
+    </div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-card">
+      <h2 class="auth-card-title">Welcome Back</h2>
+      <p class="auth-card-sub">Sign in to your store account</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }}">
+          <i class="fas fa-exclamation-circle"></i> {{ msg }}
+        </div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('login') }}" class="auth-form">
+        <div class="form-group">
+          <label>Username</label>
+          <div class="input-wrap">
+            <i class="fas fa-user"></i>
+            <input type="text" name="username" placeholder="Enter your username" required autofocus/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <div class="input-wrap">
+            <i class="fas fa-lock"></i>
+            <input type="password" name="password" id="pwdField" placeholder="Enter your password" required/>
+            <button type="button" class="toggle-pwd" onclick="togglePwd()"><i class="fas fa-eye" id="eyeIcon"></i></button>
+          </div>
+        </div>
+        <button type="submit" class="btn-auth">Sign In <i class="fas fa-arrow-right"></i></button>
+      </form>
+
+      <p class="auth-switch">Don't have an account? <a href="{{ url_for('register') }}">Register here</a></p>
+
+      <div class="demo-creds">
+        <p><i class="fas fa-shield-alt"></i> Authorized personnel only. Contact store owner for access.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePwd(){
+  const f=document.getElementById('pwdField');
+  const e=document.getElementById('eyeIcon');
+  if(f.type==='password'){f.type='text';e.className='fas fa-eye-slash';}
+  else{f.type='password';e.className='fas fa-eye';}
+}
+</script>
+{% endblock %}

@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+{% block title %}Admin Panel - Radha Rani Store{% endblock %}
+{% block page_title %}Admin Control Panel{% endblock %}
+{% block content %}
+
+<!-- ADMIN STATS -->
+<div class="stats-grid">
+  <div class="stat-card stat-blue">
+    <div class="stat-icon"><i class="fas fa-users"></i></div>
+    <div class="stat-info">
+      <span class="stat-value">{{ total_users }}</span>
+      <span class="stat-label">Registered Users</span>
+    </div>
+    <div class="stat-bg-icon"><i class="fas fa-users"></i></div>
+  </div>
+  <div class="stat-card stat-green">
+    <div class="stat-icon"><i class="fas fa-boxes"></i></div>
+    <div class="stat-info">
+      <span class="stat-value">{{ total_products }}</span>
+      <span class="stat-label">Total Products</span>
+    </div>
+    <div class="stat-bg-icon"><i class="fas fa-boxes"></i></div>
+  </div>
+  <div class="stat-card stat-orange">
+    <div class="stat-icon"><i class="fas fa-shopping-bag"></i></div>
+    <div class="stat-info">
+      <span class="stat-value">{{ total_orders }}</span>
+      <span class="stat-label">Total Orders</span>
+    </div>
+    <div class="stat-bg-icon"><i class="fas fa-shopping-bag"></i></div>
+  </div>
+  <div class="stat-card stat-purple">
+    <div class="stat-icon"><i class="fas fa-rupee-sign"></i></div>
+    <div class="stat-info">
+      <span class="stat-value">₹{{ "%.0f"|format(revenue) }}</span>
+      <span class="stat-label">Total Revenue</span>
+    </div>
+    <div class="stat-bg-icon"><i class="fas fa-rupee-sign"></i></div>
+  </div>
+</div>
+
+<!-- CHARTS ROW -->
+<div class="charts-row">
+  <div class="chart-card">
+    <h3 class="chart-title"><i class="fas fa-chart-pie"></i> Order Status Distribution</h3>
+    <canvas id="statusChart" height="220"></canvas>
+  </div>
+  <div class="chart-card">
+    <h3 class="chart-title"><i class="fas fa-chart-bar"></i> Revenue by Category</h3>
+    <canvas id="catRevChart" height="220"></canvas>
+  </div>
+</div>
+
+<!-- LOW STOCK ALERT -->
+{% if low_stock %}
+<div class="alert-panel">
+  <h3 class="alert-panel-title"><i class="fas fa-exclamation-triangle"></i> Low Stock Alert ({{ low_stock|length }} items)</h3>
+  <div class="low-stock-grid">
+    {% for p in low_stock %}
+    <div class="low-stock-item">
+      <span class="ls-name">{{ p.name }}</span>
+      <span class="ls-stock {% if p.stock==0 %}ls-zero{% endif %}">{{ p.stock }} {{ p.unit }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- USERS TABLE -->
+<div class="table-card">
+  <div class="table-header">
+    <h3><i class="fas fa-users-cog"></i> User Management</h3>
+  </div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr><th>#</th><th>Username</th><th>Email</th><th>Role</th><th>Joined</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="mini-avatar">{{ u.username[0]|upper }}</div>
+              {{ u.username }}
+            </div>
+          </td>
+          <td>{{ u.email }}</td>
+          <td><span class="badge badge-{{ u.role }}">{{ u.role|title }}</span></td>
+          <td>{{ u.created_at[:10] if u.created_at else '-' }}</td>
+          <td class="action-cell">
+            {% if u.id != session.user_id %}
+            <form method="POST" action="{{ url_for('toggle_role', uid=u.id) }}" style="display:inline">
+              <button class="btn-icon btn-edit" type="submit" title="Toggle Role">
+                <i class="fas fa-user-cog"></i>
+              </button>
+            </form>
+            <form method="POST" action="{{ url_for('delete_user', uid=u.id) }}" style="display:inline"
+                  onsubmit="return confirm('Delete user {{ u.username }}?')">
+              <button class="btn-icon btn-delete" type="submit" title="Delete User">
+                <i class="fas fa-trash"></i>
+              </button>
+            </form>
+            {% else %}
+            <span class="text-muted">You</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- RECENT ORDERS -->
+<div class="table-card">
+  <div class="table-header">
+    <h3><i class="fas fa-history"></i> Recent Orders</h3>
+    <a href="{{ url_for('orders') }}" class="btn-secondary">View All</a>
+  </div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr><th>#</th><th>Customer</th><th>Phone</th><th>Amount</th><th>Status</th><th>Date</th></tr>
+      </thead>
+      <tbody>
+        {% for o in recent_orders %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>{{ o.customer_name }}</td>
+          <td>{{ o.customer_phone }}</td>
+          <td class="price-cell">₹{{ "%.2f"|format(o.total_amount) }}</td>
+          <td>
+            <span class="status-badge 
+              {% if o.status=='delivered' %}status-in
+              {% elif o.status=='shipped' %}status-shipped
+              {% elif o.status=='cancelled' %}status-out
+              {% else %}status-low{% endif %}">
+              {{ o.status|title }}
+            </span>
+          </td>
+          <td>{{ o.created_at[:10] if o.created_at else '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="no-data">No orders yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+const COLORS = ['#f59e0b','#10b981','#3b82f6','#ef4444','#8b5cf6','#ec4899'];
+
+new Chart(document.getElementById('statusChart').getContext('2d'), {
+  type: 'pie',
+  data: {
+    labels: {{ status_labels|tojson }},
+    datasets: [{ data: {{ status_values|tojson }}, backgroundColor: COLORS, borderColor:'#1e293b', borderWidth:2 }]
+  },
+  options: { responsive:true, plugins:{ legend:{ position:'bottom', labels:{ color:'#cbd5e1', boxWidth:12 } } } }
+});
+
+new Chart(document.getElementById('catRevChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: {{ cat_rev_labels|tojson }},
+    datasets: [{ label:'Revenue (₹)', data: {{ cat_rev_values|tojson }}, backgroundColor:'rgba(99,102,241,0.7)', borderColor:'#6366f1', borderWidth:2, borderRadius:6 }]
+  },
+  options: {
+    responsive:true,
+    plugins:{ legend:{ labels:{ color:'#cbd5e1' } } },
+    scales:{
+      x:{ ticks:{ color:'#94a3b8' }, grid:{ color:'rgba(255,255,255,0.05)' } },
+      y:{ ticks:{ color:'#94a3b8' }, grid:{ color:'rgba(255,255,255,0.05)' } }
+    }
+  }
+});
+</script>
+{% endblock %}
